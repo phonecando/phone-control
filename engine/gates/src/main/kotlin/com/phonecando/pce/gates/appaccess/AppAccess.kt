@@ -21,8 +21,11 @@ class AppAccess(
 
   private val justNow = JustNowGrants()
 
+  // A System UI Always (saved before it could not be) counts for nothing; it goes.
   @Volatile
-  private var always: Set<String> = store.loadAlways()
+  private var always: Set<String> = store.loadAlways().also { saved ->
+    saved.filter(AppAccessRules::isSystemScreen).forEach(store::dropAlways)
+  }.filterNot(AppAccessRules::isSystemScreen).toSet()
 
   @Volatile
   private var blocked: Set<String> = store.loadBlocked()
@@ -41,7 +44,9 @@ class AppAccess(
   fun label(pkg: String): String = labels(pkg)
 
   /** "Just now": [agentId] may use [pkg] until it hands the phone back or stops. */
-  fun grantOnce(agentId: String, pkg: String) = justNow.grant(agentId, pkg)
+  fun grantOnce(agentId: String, pkg: String) {
+    if (!AppAccessRules.isSystemScreen(pkg)) justNow.grant(agentId, pkg)
+  }
 
   // "Always", right after the biometric; it also lifts a "No", which under
   // Allow all signs that again in the same window (else the Always is
@@ -49,6 +54,7 @@ class AppAccess(
   // reads stands (a failed sign may have voided an earlier Always).
   @Synchronized
   fun setAlways(pkg: String): Boolean {
+    if (AppAccessRules.isSystemScreen(pkg)) return false
     if (!store.saveAlways(pkg)) {
       always = store.loadAlways()
       return false

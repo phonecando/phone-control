@@ -78,6 +78,16 @@ class BridgeRouterAppAccessTest {
   // The app a /open link would go to.
   private var linkApp: String? = null
 
+  // The phone's screen as the wake sees it.
+  private var screenState = ScreenState.AWAKE
+
+  // States answered first, one each, before screenState.
+  private var states = mutableListOf<ScreenState>()
+  private val screen = object : PhoneScreen<TestCaller> {
+    override fun state() = states.removeFirstOrNull() ?: screenState
+    override fun wake(agent: TestCaller, waitMs: Long) = WakeOutcome(awake = false, notified = false)
+  }
+
   private fun router(full: Boolean = true) = BridgeRouter(
     full,
     { host },
@@ -90,6 +100,7 @@ class BridgeRouterAppAccessTest {
     ownPackage = OWN,
     questionWaiting = { deciding },
     linkHandler = { linkApp },
+    phoneScreen = screen,
   )
 
   private fun launch(pkg: String) = JSONObject()
@@ -114,6 +125,37 @@ class BridgeRouterAppAccessTest {
     // Not a PCE screen route: no app check.
     assertEquals(200, router().handle(dir.records[0], "GET", "/pce/describe", "").status)
     assertEquals(200, router().handle(dir.records[0], "POST", "/open", "{}").status)
+  }
+
+  @Test fun systemUiIsNeverAskedAbout() {
+    val ui = "com.android.systemui"
+    access.setAllowAll(true)
+    // In front when the call comes in, or reached inside it (the shade over a launch).
+    host.front = ui
+    val inFront = router().handle(dir.records[0], "POST", "/pce/observe", "{}")
+    assertEquals(409, inFront.status)
+    assertEquals("system_screen", json(inFront).getString("code"))
+    host.front = bank
+    host.inside = ui
+    access.setAllowAll(false)
+    access.setAlways(bank)
+    assertEquals("system_screen", json(router().handle(dir.records[0], "POST", "/pce/act", launch(bank))).getString("code"))
+    // phone_ask_app shows no question for it.
+    val asked = router().handle(dir.records[0], "POST", "/app-access", JSONObject().put("package", ui).toString())
+    assertEquals("system_screen", json(asked).getString("code"))
+    assertFalse(this.asked)
+  }
+
+  @Test fun theLockScreenComingUpMidCallIsThePhoneLocked() {
+    access.setAlways(bank)
+    host.front = bank
+    host.inside = "com.android.systemui"
+    // Awake when the call came in (the wake gate passed), locked by the time it was refused.
+    states = mutableListOf(ScreenState.AWAKE)
+    screenState = ScreenState.LOCKED
+    val reply = router().handle(dir.records[0], "POST", "/pce/act", launch(bank))
+    assertEquals("phone_locked", json(reply).getString("code"))
+    assertEquals(WakeGate.LOCK_SCREEN, json(reply).getString("message"))
   }
 
   @Test fun aBlockedAppSaysSoEvenUnderAllowAll() {

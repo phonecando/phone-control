@@ -19,10 +19,13 @@ data class BridgeCall<C : Caller>(val agent: C, val route: BridgeRoute, val body
 typealias RouteHandler<C> = (BridgeCall<C>) -> Reply
 
 // Decides what an authenticated request gets, in this order: route lookup
-// (404), flavor (lite/play have no full-only routes: 404), the phone-control
-// lock for this agent (403), the accessibility service (503), the hands
-// (409 while you have the phone's controls, full builds only: HandsGate),
-// the JSON body (400), the app in front for the PCE's screen routes, or
+// (404), flavor (lite/play have no full-only routes: 404), a run the host
+// bars from the phone (403 phone_not_for_run, full builds only), the
+// phone-control lock for this agent (403), the accessibility service
+// (503), the hands (409 while you have the phone's controls, full builds
+// only: HandsGate), the phone asleep or locked for a screen route (woken
+// for the agent, or 409 screen_off or phone_locked, full builds only:
+// WakeGate), the JSON body (400), the app in front for the PCE's screen routes, or
 // the app a launch opens, or the app /open hands its link to (403
 // app_not_allowed or app_blocked, full builds only: gates/appaccess; and 409
 // user_deciding for a tap or pack run on PhoneCanDo's own screen while the
@@ -79,11 +82,25 @@ class BridgeRouter<C : Caller>(
   private val linkHandler: (url: String) -> String? = { null },
   // The agent handed the phone back (phone_return): its screenshots go.
   private val onHandedBack: (agentId: String) -> Unit = {},
+  // The phone's screen (WakeGate); null: never checked.
+  private val phoneScreen: PhoneScreen<C>? = null,
+  // The host bars the agent's current run from phone control (a scheduled
+  // task set without it).
+  private val runBarsPhone: (agentId: String) -> Boolean = { false },
 ) {
+  private val wake = phoneScreen?.let { WakeGate(it, lease, alive, startedByAgent) }
+
+  /** The phone's screen went off (WakeGate: you turned it off if an agent was driving). */
+  fun screenWentOff() {
+    wake?.screenWentOff()
+  }
+
   fun handle(agent: C, method: String, path: String, body: String): Reply {
     val route = routes.firstOrNull { it.method == method && it.path == path }
       ?: return if (!full && path.startsWith("/pce/")) Reply.notInBuild(path) else Reply.notFound(method, path)
     if (route.fullOnly && !full) return Reply.notInBuild(path)
+    // A run barred from the phone gets none of it: no screen, no unlock or app question.
+    if (full && (route.gated || route.fullOnly) && runBarsPhone(agent.id)) return Reply.phoneNotForRun()
 
     // Only the app's UI unlocks, after the user's biometric (ControlLock).
     // Lite/play have no driver and no lock; their basic tools stay available.
@@ -108,6 +125,11 @@ class BridgeRouter<C : Caller>(
         return Reply.userHasControls(if (hands?.agentId == agent.id) HandsText.USER_HAS_CONTROLS else HandsText.SOMEONE_ELSE)
       null -> {}
     }
+
+    // Never the lock screen: an asleep or locked phone is woken for the
+    // agent, or the request is refused. /app (phone_return) only hands the
+    // phone back, so it wakes nothing.
+    if (route.screen && full && hands == null && route != PhoneRoute.APP) wake?.check(agent)?.let { return it }
 
     val json = if (route.method == "POST") {
       parse(body) ?: return Reply.badRequest("bad_json", "body must be a JSON object")
@@ -145,6 +167,8 @@ class BridgeRouter<C : Caller>(
     // the screen stands still (a fingerprint or PIN, or a decision, can take
     // longer than the lease).
     val askedApp = if (route == PhoneRoute.APP_ACCESS && full) json.optString("package").trim() else ""
+    // System UI is never an app to ask about (gates/appaccess).
+    if (appAccess != null && askedApp.isNotEmpty() && appAccess.verdict(askedApp, agent.id) == AppVerdict.SYSTEM) return Reply.systemScreen()
     val asking = appAccess != null && AppAccessRules.isPackageName(askedApp) &&
       appAccess.verdict(askedApp, agent.id) == AppVerdict.ASK
     val prompting = (route == PhoneRoute.UNLOCK && full && !lock.unlockedFor(agent.id)) || asking
@@ -213,6 +237,13 @@ class BridgeRouter<C : Caller>(
       AppVerdict.ALLOWED -> null
       AppVerdict.BLOCKED -> Reply.appBlocked(app, apps.label(app))
       AppVerdict.ASK -> Reply.appNotAllowed(app, apps.label(app))
+      // System UI is no app to ask about: the lock screen that came up
+      // mid-call goes through the wake on the next call, anything else of
+      // it (the shade, Quick Settings) passes by.
+      AppVerdict.SYSTEM -> {
+        val state = phoneScreen?.state() ?: ScreenState.AWAKE
+        if (state == ScreenState.AWAKE) Reply.systemScreen() else Reply.phoneAsleep(state, WakeGate.LOCK_SCREEN)
+      }
     }
   }
 

@@ -19,6 +19,20 @@ class AppAccessTest {
     assertEquals(AppVerdict.ASK, access.verdict("com.other", "a1"))
   }
 
+  @Test fun systemUiIsNeverAnAppOnTheList() {
+    val ui = "com.android.systemui"
+    // An Always saved before it could not be counts for nothing, and goes.
+    val saved = FakeAppAccessStore(always = mutableSetOf(ui, bank))
+    val access = appAccess(saved)
+    assertEquals(AppVerdict.SYSTEM, access.verdict(ui, "a1"))
+    assertEquals(setOf(bank), saved.always)
+    assertFalse(access.setAlways(ui))
+    access.grantOnce("a1", ui)
+    access.setAllowAll(true)
+    assertEquals(AppVerdict.SYSTEM, access.verdict(ui, "a1"))
+    assertEquals(listOf(bank), access.entries().map { it.pkg })
+  }
+
   @Test fun alwaysNeedsTheBiometric() {
     val access = appAccess(store)
     store.authed = false

@@ -4,6 +4,7 @@ import com.phonecando.pce.api.Backend
 import com.phonecando.pce.api.BackendAction
 import com.phonecando.pce.api.ErrorCode
 import com.phonecando.pce.api.ExperimentalPceApi
+import com.phonecando.pce.api.KeyCode
 import com.phonecando.pce.api.ObserveOptions
 import com.phonecando.pce.api.PceError
 import com.phonecando.pce.api.PceResult
@@ -25,7 +26,8 @@ import kotlinx.coroutines.currentCoroutineContext
 // home screen) and is judged again on what it shows; one taken in a race
 // is deleted at once, as agents can read the folder it lands in, and every
 // one kept is told to the host (`onShot`), which keeps it the agent's for a
-// short while only. A refused
+// short while only. Back and Home on System UI pass: they only leave it.
+// A refused
 // look or action never runs and ends the call with an error the router
 // swaps for that app's refusal. A call with no gate (lite, play, the app's
 // own) passes untouched.
@@ -78,6 +80,8 @@ class AppGatedBackend(
   override suspend fun execute(action: BackendAction): PceResult<Unit> {
     val gate = gate() ?: return inner.execute(action)
     val app = if (action is BackendAction.Launch) action.packageName else front()
+    // Back and Home only leave System UI (a shade pulled down, Quick Settings), never use it.
+    if (action is BackendAction.Key && action.key in LEAVE_KEYS && gate.isSystemScreen(app)) return inner.execute(action)
     if (!gate.allows(app)) return refused()
     val spot = landing(action) ?: return inner.execute(action)
     val parts = last?.partsAt(spot).orEmpty()
@@ -110,4 +114,8 @@ class AppGatedBackend(
 
   private fun <T> refused(): PceResult<T> =
     PceResult.Err(PceError(ErrorCode.CANCELLED, "stopped at an app agents may not use; the bridge names it"))
+
+  private companion object {
+    val LEAVE_KEYS = setOf(KeyCode.BACK, KeyCode.HOME)
+  }
 }

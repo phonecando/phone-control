@@ -51,9 +51,15 @@ class AppAccessRulesTest {
 
   @Test fun anythingElseAsks() {
     assertEquals(AppVerdict.ASK, verdict(always = setOf("com.other"), justNow = setOf("com.other")))
-    // Android's own Settings and System UI are asked about too.
+    // Android's own Settings is asked about too.
     assertEquals(AppVerdict.ASK, verdict(pkg = "com.android.settings"))
-    assertEquals(AppVerdict.ASK, verdict(pkg = "com.android.systemui"))
+  }
+
+  @Test fun systemUiIsNoAppWhateverTheLists() {
+    val ui = "com.android.systemui"
+    assertEquals(AppVerdict.SYSTEM, verdict(pkg = ui))
+    assertEquals(AppVerdict.SYSTEM, verdict(pkg = ui, always = setOf(ui), justNow = setOf(ui), allowAll = true))
+    assertEquals(AppVerdict.SYSTEM, verdict(pkg = ui, blocked = setOf(ui)))
   }
 
   @Test fun packageNames() {

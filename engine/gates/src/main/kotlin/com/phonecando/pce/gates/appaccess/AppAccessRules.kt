@@ -1,15 +1,23 @@
 package com.phonecando.pce.gates.appaccess
 
-/** What an agent may do with the app in front: go on, never, or ask the user first. */
-enum class AppVerdict { ALLOWED, BLOCKED, ASK }
+/**
+ * What an agent may do with the app in front: go on, never, ask the user
+ * first, or nothing at all because it is no app but the phone's own System
+ * UI (the lock screen, the notification shade, Quick Settings), which is
+ * never asked about.
+ */
+enum class AppVerdict { ALLOWED, BLOCKED, ASK, SYSTEM }
 
 // The first time agents reach an app, the user is asked; this is the order
 // the answers count in. No package (the screen in between, or one the
 // service could not name) passes: the router checks the package the
 // observe result names afterwards. PhoneCanDo and the home screen are
-// never asked about. A "No" holds over everything, even Allow all; then
-// Allow all, Always (one list for every agent) and the agent's own "Just
-// now". Pure.
+// never asked about. System UI is never an app agents use, whatever the
+// lists say: no question would make sense (it shows up in front while you
+// unlock, or pull the shade down), and an Always for it would open the
+// lock screen and Quick Settings to every agent. A "No" holds over
+// everything else, even Allow all; then Allow all, Always (one list for
+// every agent) and the agent's own "Just now". Pure.
 object AppAccessRules {
   fun verdict(
     pkg: String?,
@@ -21,12 +29,18 @@ object AppAccessRules {
   ): AppVerdict = when {
     pkg.isNullOrBlank() -> AppVerdict.ALLOWED
     exempt(pkg) -> AppVerdict.ALLOWED
+    isSystemScreen(pkg) -> AppVerdict.SYSTEM
     pkg in blocked -> AppVerdict.BLOCKED
     allowAll -> AppVerdict.ALLOWED
     pkg in always -> AppVerdict.ALLOWED
     pkg in justNow -> AppVerdict.ALLOWED
     else -> AppVerdict.ASK
   }
+
+  /** The phone's System UI: the lock screen, the notification shade, Quick Settings. */
+  fun isSystemScreen(pkg: String?): Boolean = pkg in SYSTEM_SCREENS
+
+  private val SYSTEM_SCREENS = setOf("com.android.systemui")
 
   // An Android package name (one segment for the system's own "android"),
   // so an agent's /app-access can't put words of its own in the question.

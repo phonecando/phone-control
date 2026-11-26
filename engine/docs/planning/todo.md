@@ -60,6 +60,20 @@ optional Maven-local publish. The PhoneCanDo app uses a composite build, so
 publishing is not on its critical path. Remote publication is deliberately
 deferred. Keep the `pce-shizuku` artifact local-only while it is WIP.
 
+## Never the lock screen (WakeGate)
+
+- [x] `bridge/WakeGate`: a screen route that finds the phone off or locked
+  asks the host to wake it (`PhoneScreen`), the caller's time standing
+  still; refused at once for a screen turned off while that agent drove
+  and for agent turns. `runBarsPhone`: 403 `phone_not_for_run`. Tests:
+  `BridgeRouterWakeTest`.
+- [x] System UI is no app (`AppVerdict.SYSTEM`): never asked about or
+  listed, 409 `system_screen` (or `phone_locked` for the lock screen met
+  mid-call), Back and Home pass on it. Tests: `AppAccessRulesTest`,
+  `AppAccessTest`, `BridgeRouterAppAccessTest`.
+- [ ] Device evidence: the host's wake (screen lit from the background,
+  swipe lock dismissed, PIN prompt shown) on Android 12 and 16.
+
 ## Plan acceptance still open
 
 - [ ] Below-API-30 screenshot request returns `UNSUPPORTED_ACTION`; the branch

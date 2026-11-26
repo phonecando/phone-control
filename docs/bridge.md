@@ -77,12 +77,16 @@ A wait that runs out while the user still has the phone says to call
 | 403 | `app_not_allowed` | The app is not on the list yet; call `phone_ask_app` with `package`. | `package`, `label` |
 | 403 | `app_blocked` | The user said No to agents in this app. | `package`, `label` |
 | 403 | `notification_hidden` | A tap on a notification whose app nobody can name. | `label` |
+| 403 | `phone_not_for_run` | The host bars this run from phone control (a scheduled task set without it). | |
 | 404 | `not_found` | No such route, or not in this build. | |
 | 409 | `control_busy` | Another agent has the screen; you wait in line. | `holder`, `retryAfterMs`, `place` |
 | 409 | `screen_refused` | A turn another agent's message started can't take the screen. | |
 | 409 | `user_has_controls` | The user has the controls. | |
 | 409 | `paused_by_user` | The user stopped you; end your turn. | |
 | 409 | `user_deciding` | A question waits in the app; only the user answers it. | |
+| 409 | `system_screen` | System UI (the shade, Quick Settings) is in front; agents never use it and nobody is asked. Look again, or press Back or Home. | |
+| 409 | `screen_off` | The screen is off and was not woken, or nobody unlocked it in time; the message says which. | |
+| 409 | `phone_locked` | The lock screen is up and nobody unlocked it in time, or it was not woken; the message says which. | |
 | 500 | `internal` | The bridge failed. | |
 | 503 | `automation_unavailable` | The accessibility service isn't up; the message says the fix for its state. | `reason`, `cause` |
 | 200 | PCE codes | The call ran and failed: `NOT_FOUND`, `AMBIGUOUS`, `STALE_SNAPSHOT`, `TIMEOUT`, `CANCELLED`, … | `recover`, `candidates` |
@@ -118,6 +122,20 @@ own calls always pass, so observe then act can't be split. It keeps the
 screen until it is idle for 30 seconds, calls `/app`, or its run ends.
 Others get `409 control_busy` with their place in line and are told when
 the screen is theirs; it is kept for them for the same 30 seconds.
+
+## The phone asleep or locked
+
+A screen call (any but `/app`) that finds the screen off or the lock
+screen up asks the host to wake the phone and blocks meanwhile, up to 45
+seconds. The host lights the screen; a lock that needs nothing opens; one
+that needs the user (a PIN, a pattern, a fingerprint) gets a notice with
+a sound, and the call goes on as soon as they unlock. The caller's time
+on the screen stands still while it waits, and nobody else gets the
+screen. Nobody unlocking in time is `409 phone_locked` (or `screen_off`).
+Not woken, and refused at once: a screen the user turned off while that
+agent drove (until its run ends), and a turn another agent's message
+started. While the screen is on for an agent's calls the host keeps it
+from timing out.
 
 ## What an observe returns
 

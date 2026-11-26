@@ -41,6 +41,9 @@ class AppGate(
   /** What the call's looks left out, each once. */
   val hidden: List<Hidden> @Synchronized get() = left.toList()
 
+  /** [pkg] is the phone's System UI (AppAccessRules), which Back and Home may leave. */
+  fun isSystemScreen(pkg: String?): Boolean = AppAccessRules.isSystemScreen(pkg)
+
   // No package (the screen in between) passes, as in AppAccessRules.
   fun mayUse(pkg: String?): Boolean = pkg.isNullOrBlank() || allowed(pkg)
 

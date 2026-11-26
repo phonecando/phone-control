@@ -8,7 +8,8 @@ import org.json.JSONObject
 // call turned away with app_not_allowed asks the user about that app and
 // blocks until the answer, so it carries on in the same turn (the host's
 // UserQuestions has the wait and the answer). An app already allowed or
-// blocked answers at once, with no question.
+// blocked answers at once, with no question (System UI never gets this
+// far: the router answers system_screen).
 class AppAccessRoutes<C : Caller>(private val questions: UserQuestions<C>, private val access: () -> AppAccess) {
   fun table(): Map<BridgeRoute, RouteHandler<C>> = mapOf(PhoneRoute.APP_ACCESS to { call -> ask(call) })
 

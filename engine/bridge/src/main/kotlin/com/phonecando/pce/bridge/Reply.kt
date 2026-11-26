@@ -67,6 +67,31 @@ data class Reply(val status: Int, val body: String, val headers: Map<String, Str
       "a turn another agent's message started can't take the screen; the user or your own earlier request in the queue can",
     )
 
+    /** The phone's System UI is in front (gates/appaccess: never an app agents use, never asked about). */
+    fun systemScreen() = error(
+      409,
+      "system_screen",
+      "a system screen (the notification shade, Quick Settings or another part of System UI) is in front. " +
+        "Agents never use System UI, and there is nothing to ask the user: wait a second and look again " +
+        "(phone_observe), or leave it with phone_key back or home",
+    )
+
+    /** The host bars this run from phone control (a scheduled task set without it). */
+    fun phoneNotForRun() = error(
+      403,
+      "phone_not_for_run",
+      "this run may not use phone control: the user set its task without it. Do the task without the phone, " +
+        "or tell the user it needs phone control turned on for this task",
+    )
+
+    /**
+     * The phone is asleep ([ScreenState.OFF]: screen_off) or behind its lock
+     * screen ([ScreenState.LOCKED]: phone_locked); [message] says why it was
+     * not woken, or that nobody unlocked it in time.
+     */
+    fun phoneAsleep(state: ScreenState, message: String) =
+      error(409, if (state == ScreenState.OFF) "screen_off" else "phone_locked", message)
+
     /** You have the phone's controls (gates/hands/HandsGate): [message] says what the caller can do meanwhile. */
     fun userHasControls(message: String) = error(409, "user_has_controls", message)
 
