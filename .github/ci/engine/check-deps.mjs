@@ -44,7 +44,7 @@ const UNPUBLISHED = ['sample']; // runnable proof, not a library
 const PURE_FORBIDDEN_IMPORTS = [
   'android.', 'androidx.', 'dalvik.', 'com.android.', 'com.google.android.',
   'org.json.', 'com.facebook.react', 'expo.', 'fi.iki.elonen', 'org.nanohttpd',
-  'com.phonecando.app', 'com.phonecando.runner', 'rikka.',
+  'com.phonecando.app', 'app.phonecando', 'com.phonecando.runner', 'rikka.',
 ];
 const PURE_FORBIDDEN_GROUPS = ['androidx.', 'com.android.', 'com.google.android', 'org.json', 'dev.rikka.'];
 // §1: host-owned types (React Native, Expo, NanoHTTPD) never enter engine/.
