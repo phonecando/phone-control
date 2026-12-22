@@ -25,6 +25,18 @@ are injected.
   test tools that hold Android's automation connection).
 - `shots/` — `ShotBook`: when an agent's screenshot is deleted (its next
   one, another agent getting the screen, its agent done, five minutes).
+- `consent/` — each agent's rights per phone feature. `Level` (Ask,
+  Always, Never), `Rule` (a level plus room for `until`, `only` and
+  `cap`), `ConsentSpec` (what a feature offers: levels, the levels that
+  need a fingerprint, extras, the default for the build), `Extra`,
+  `ConsentRules` (the verdict order: not in the build, off app-wide, the
+  agent's Never, an ended rule, Always only with a verified grant where a
+  fingerprint is needed, Ask, the default), `Verdict`, `RuleCheck` (the one
+  check a rule passes before the host keeps it: no level or extra the spec
+  does not offer), `RightsSource` (port; the host's rights store). The
+  signed grant itself is the host's: the rules only take whether it
+  checked out.
 
 Test fixtures (`testFixtures`): `FakeLockStore`, `unlockedLock`,
-`FakeAppAccessStore`, `appAccess`. `./gradlew :gates:test`.
+`FakeAppAccessStore`, `appAccess`, `FakeRightsSource`. `./gradlew
+:gates:test`.

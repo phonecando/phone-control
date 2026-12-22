@@ -200,6 +200,23 @@ touches through while an agent's touch runs, and never shows in a
 snapshot's window list. A touch Android never reports back gives up after
 its own length plus 5 seconds, so a request can't hold the screen forever.
 
+## 12. Each agent's rights — `gates/consent`
+
+**Blocks:** an agent's use of a phone feature the user has not let it use
+on its own: the feature asks first (Ask) or refuses (Never).
+
+Each feature's spec (`ConsentSpec`) says which levels it offers (Ask,
+Always, Never), which need a fingerprint, which extras a rule may carry
+and the default. The host's rights store keeps each agent's choices and
+answers through `RightsSource` with `ConsentRules`, in this order: a
+feature not in this build is unavailable; one turned off app-wide is
+Never; the agent's own Never holds over everything else; a rule whose end
+time passed reads as none; Always counts only where no fingerprint is
+needed or the agent's signed grant checked out, else Ask; then Ask; then
+the default. A rule the spec does not offer never gets more than the
+default, and `RuleCheck` turns it away before it is kept. Ask and Never
+are unsigned: a forged one only blocks more.
+
 ## What is not here
 
 The app's server, its UI and the biometric prompt itself are the app's.

@@ -21,8 +21,14 @@ import java.security.Signature
 // sign themselves would let one grant itself more. Every sign makes a new
 // key under the record's alias, so an older copy of a record no longer
 // checks out. A key that was not made this way does not count. Used by
-// KeystoreLockStore and KeystoreAppAccessStore; [tag] names them in logs.
-internal class AuthBoundSigner(private val tag: String) {
+// KeystoreLockStore and KeystoreAppAccessStore, and open to the host for
+// its own signed records; [tag] names the caller in logs, and [onError]
+// hears each Keystore failure (what failed, never the alias) for the
+// host's own error reports.
+class AuthBoundSigner(
+  private val tag: String,
+  private val onError: (String, Throwable) -> Unit = { _, _ -> },
+) {
   // A new key under [alias] (replacing the old one), then its signature of
   // [message]; null when the user has not just authenticated or the
   // Keystore refuses. Without a fresh authentication the old key and its
@@ -42,10 +48,12 @@ internal class AuthBoundSigner(private val tag: String) {
       Base64.encodeToString(sig, Base64.NO_WRAP)
     } catch (e: Exception) {
       Log.w(tag, "could not sign $alias", e)
+      onError("could not sign", e)
       null
     }
   }
 
+  /** [sig] is [message] signed by the auth-bound key under [alias]; false on anything else. */
   fun verify(alias: String, message: String, sig: String?): Boolean {
     if (sig == null) return false
     return try {
@@ -58,23 +66,28 @@ internal class AuthBoundSigner(private val tag: String) {
       }
     } catch (e: Exception) {
       Log.w(tag, "could not check $alias", e)
+      onError("could not check a signature", e)
       false
     }
   }
 
+  /** A key exists under [alias] (false when the Keystore can't be read). */
   fun hasKey(alias: String): Boolean = try {
     keys().containsAlias(alias)
   } catch (e: Exception) {
     Log.w(tag, "keystore unavailable", e)
+    onError("keystore unavailable", e)
     false
   }
 
+  /** Drops the key under [alias], so its records no longer check out. */
   fun deleteKey(alias: String) {
     try {
       val store = keys()
       if (store.containsAlias(alias)) store.deleteEntry(alias)
     } catch (e: Exception) {
       Log.w(tag, "could not delete $alias", e)
+      onError("could not delete a key", e)
     }
   }
 
