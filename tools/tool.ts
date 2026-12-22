@@ -14,6 +14,10 @@ export type PhoneTool = {
   /** JSON Schema of the arguments. */
   input: Record<string, unknown>
   channel: Channel
+  /** The settings and guide group of its feature (feature.ts), which names the same. */
+  group: string
+  /** Listed with its full schema even in the shortest tool list. */
+  core?: boolean
   run: (args: Args, signal?: AbortSignal) => Promise<string>
 }
 

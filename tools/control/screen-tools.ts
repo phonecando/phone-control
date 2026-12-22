@@ -22,6 +22,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.launch,
   },
   {
@@ -37,6 +38,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.screen,
   },
   {
@@ -45,6 +47,7 @@ export const screenTools: PhoneTool[] = [
       "Return the foreground app package, activity, windowPackage and windowChildCount. Use to verify an app launch or a screen switch. For the full tree, focused node or a snapshotId, use phone_observe; for PCE capabilities use phone_describe.",
     input: noArgs,
     channel: "full",
+    group: "control",
     run: composed.info,
   },
   {
@@ -61,6 +64,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.click,
   },
   {
@@ -77,6 +81,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.tap,
   },
   {
@@ -93,6 +98,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.text,
   },
   {
@@ -110,6 +116,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.scroll,
   },
   {
@@ -129,6 +136,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.swipe,
   },
   {
@@ -137,6 +145,7 @@ export const screenTools: PhoneTool[] = [
       "Press the Android Back key. Use to dismiss a dialog, leave a screen or return from an app; verify with phone_wait or phone_info. Requires phone-control unlock.",
     input: noArgs,
     channel: "full",
+    group: "control",
     run: composed.back,
   },
   {
@@ -145,6 +154,7 @@ export const screenTools: PhoneTool[] = [
       "Press the Android Home key. This backgrounds PhoneCanDo; with phone control enabled the host keeps the bridge alive, but prefer phone_launch/phone_open when you need another app and call phone_return when the task is done. Requires phone-control unlock.",
     input: noArgs,
     channel: "full",
+    group: "control",
     run: composed.home,
   },
   {
@@ -159,6 +169,7 @@ export const screenTools: PhoneTool[] = [
       additionalProperties: false,
     },
     channel: "full",
+    group: "control",
     run: composed.wait,
   },
 ]
