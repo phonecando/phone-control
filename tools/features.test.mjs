@@ -6,8 +6,9 @@ import { basicTools } from './basic.ts';
 import { controlTools } from './control/index.ts';
 import { validateFeature, validateFeatures } from './feature.ts';
 import { publicFeatures } from './features/index.ts';
+import { signalTools } from './signals.ts';
 
-const tools = [...basicTools, ...controlTools];
+const tools = [...basicTools, ...signalTools, ...controlTools];
 const sound = publicFeatures.find((f) => f.id === 'clipboard');
 const broken = (change) => validateFeature({ ...structuredClone(sound), ...change });
 

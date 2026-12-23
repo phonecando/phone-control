@@ -16,6 +16,15 @@ chat tools.
   last. At most one a minute and five an hour (`notify_too_often` with
   `retryAfterMs` past that). While your chat is on screen it posts nothing
   and returns `posted: false`: say it in the chat instead.
+- To ask the user something while they are away, give `phone_notify`
+  buttons (`actions`: up to 3 short labels such as `["Yes", "No"]`) or a
+  reply field (`reply: true`, then at most 2 buttons). The answer comes to
+  your inbox as a message, "The user answered your notification “{title}”:
+  {the button's label or their text}", and the notification clears. Ask one
+  clear question with answers that fit on a button; when you need the
+  answer before you go on, wait for that message instead of guessing. On a
+  locked phone the user unlocks it to answer. A new notification with the
+  same title replaces the question, and its buttons with it.
 - `phone_focus` says where the user is looking: `app` front or back,
   `onScreen` (your_chat, other_agent, app, or null in the back) and
   `phone` (unlocked, locked or off). In your chat, just say it there;
@@ -23,8 +32,9 @@ chat tools.
 - `phone_ping` checks the bridge and says which build this is (`channel`:
   full has phone control, lite and play don't). Safe first, or after any
   failure.
-- In a build without phone control you cannot read the screen, tap, type
-  into other apps or launch them; do not try. There:
+- In a build without phone control you cannot read the screen, tap or
+  type into other apps; do not try (`phone_app_open` opens an app for the
+  user to use: the apps topic). There:
   - `phone_open` takes only http and https links and does not open them
     itself: the app shows the link to the user, who opens it, copies it or
     dismisses it.

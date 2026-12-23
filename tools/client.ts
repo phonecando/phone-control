@@ -15,6 +15,14 @@ type Envelope = {
   place?: number
 }
 
+// The client timeout of every call that may wait for the user (a
+// question, Android's permission screen, a picker, the camera, an app's
+// screen): just above the bridge's own limit for one call (280 s), which
+// every wait for the user inside it shares, so the agent hears the
+// bridge's answer (408 expired included) instead of a timeout, and under
+// the 300 s an MCP client or Node's fetch gives one call.
+export const USER_WAIT_MS = 290_000
+
 // One bridge call; the result is always text for the model: the data as
 // JSON, or a readable error. 15 s client timeout by default.
 export async function call(

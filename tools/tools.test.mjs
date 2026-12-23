@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { basicTools } from './basic.ts';
 import { controlTools } from './control/index.ts';
+import { signalTools } from './signals.ts';
 import { forChannel } from './tool.ts';
 
-const all = [...basicTools, ...controlTools];
+// Every channel's tools; phone control's on full only.
+const everyChannel = [...basicTools, ...signalTools];
+const all = [...everyChannel, ...controlTools];
 
 describe('the phone tools', () => {
   it('have unique phone_* names', () => {
@@ -26,13 +29,13 @@ describe('the phone tools', () => {
   });
 
   it('ship the basic ones everywhere and phone control on full only', () => {
-    assert.deepEqual(basicTools.filter((t) => t.channel !== 'all').map((t) => t.name), []);
+    assert.deepEqual(everyChannel.filter((t) => t.channel !== 'all').map((t) => t.name), []);
     assert.deepEqual(controlTools.filter((t) => t.channel !== 'full').map((t) => t.name), []);
   });
 
   it('are offered by channel', () => {
     assert.equal(forChannel(all, 'full').length, all.length);
-    assert.deepEqual(forChannel(all, 'lite'), basicTools);
-    assert.deepEqual(forChannel(all, 'play'), basicTools);
+    assert.deepEqual(forChannel(all, 'lite'), everyChannel);
+    assert.deepEqual(forChannel(all, 'play'), everyChannel);
   });
 });
