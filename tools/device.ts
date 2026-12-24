@@ -21,6 +21,9 @@ export const SENSOR_TYPES = [
   "significant_motion",
 ]
 
+/** How exact a phone_location reading is asked to be; the bridge's names, the default first. */
+export const LOCATION_ACCURACIES = ["rough", "precise"]
+
 // A read waits up to 10 s for its samples, and the bridge needs a moment more.
 const SENSOR_TIMEOUT_MS = 20_000
 
@@ -77,5 +80,20 @@ export const deviceTools: PhoneTool[] = [
     channel: "all",
     group: "phone",
     run: (args, signal) => call("/steps", { since: args.since }, signal, USER_WAIT_MS),
+  },
+  {
+    name: "phone_location",
+    description:
+      "Read where the phone is, once: {latitude, longitude, accuracy_m, age_s, precise, note?}. `accuracy`: rough (default) or precise; some builds and users allow only rough, and the note says so. A rough reply to a rough request is not a failure: offer precise if the user may want it. No street address. May ask the user first, and when the app is not on screen waits for them to tap a notification. Fails with location_off or no_fix.",
+    input: {
+      type: "object",
+      properties: {
+        accuracy: { type: "string", enum: LOCATION_ACCURACIES, description: "rough (default) or precise; ask precise only when the task needs it" },
+      },
+      additionalProperties: false,
+    },
+    channel: "all",
+    group: "phone",
+    run: (args, signal) => call("/phone/location", { accuracy: args.accuracy }, signal, USER_WAIT_MS),
   },
 ]

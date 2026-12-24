@@ -8,6 +8,9 @@ import { clipboard } from "./clipboard.ts"
 import { compose } from "./compose.ts"
 import { contacts } from "./contacts.ts"
 import { filesPick, filesSave, filesShare } from "./files.ts"
+import { location } from "./location.ts"
+import { media } from "./media.ts"
+import { notificationReplies, notifications } from "./notifications.ts"
 import { mlHelpers } from "./ml.ts"
 import { phoneControl } from "./phone-control.ts"
 import { phoneSettings } from "./phone-settings.ts"
@@ -19,4 +22,4 @@ import { steps } from "./steps.ts"
 
 // The features of the phone_* tools: every tool in basic.ts and control/
 // belongs to exactly one of them (features.test.mjs).
-export const publicFeatures: Feature[] = [basics, shareOpen, clipboard, phoneControl, filesPick, filesSave, filesShare, phoneState, sensors, steps, signals, phoneSettings, apps, intents, alarms, calendar, contacts, compose, capture, mlHelpers]
+export const publicFeatures: Feature[] = [basics, shareOpen, clipboard, phoneControl, filesPick, filesSave, filesShare, phoneState, sensors, steps, location, signals, phoneSettings, apps, intents, alarms, calendar, contacts, compose, capture, mlHelpers, notifications, notificationReplies, media]

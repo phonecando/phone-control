@@ -35,6 +35,11 @@ export type Feature = {
   hardware?: string[]
   /** The Android permissions it needs. */
   permissions: string[]
+  /**
+   * Permissions only some builds it ships on declare, on top of
+   * `permissions` (precise location, which a Play build leaves out).
+   */
+  channelPermissions?: Partial<Record<BuildChannel, string[]>>
   /** The foreground service type it runs under, if any. */
   fgsType?: string
   consent: {
@@ -105,6 +110,12 @@ export function validateFeature(f: Feature): string[] {
     bad("hardware is not a list of kebab-case names")
   }
   if (!Array.isArray(f.permissions) || !f.permissions.every(text) || !unique(f.permissions)) bad("permissions are not a list of names")
+  for (const [channel, extra] of Object.entries(f.channelPermissions ?? {})) {
+    if (!channels.includes(channel as BuildChannel)) bad(`permissions for ${channel}, which it does not ship on`)
+    if (!Array.isArray(extra) || !extra.every(text) || !unique([...(f.permissions ?? []), ...extra])) {
+      bad(`channel permissions on ${channel} are not a list of further names`)
+    }
+  }
   if (f.fgsType !== undefined && !text(f.fgsType)) bad("fgsType is empty")
 
   const c = f.consent ?? ({} as Feature["consent"])

@@ -7,7 +7,9 @@ import { composeTools } from "./compose.ts"
 import { contactTools } from "./contacts.ts"
 import { deviceTools } from "./device.ts"
 import { fileTools } from "./files.ts"
+import { mediaTools } from "./media.ts"
 import { mlTools } from "./ml.ts"
+import { notificationTools } from "./notifications.ts"
 import { settingsTools } from "./settings.ts"
 import { noArgs, type PhoneTool } from "./tool.ts"
 
@@ -131,4 +133,7 @@ export const basicTools: PhoneTool[] = [
   ...composeTools,
   ...captureTools,
   ...mlTools,
+  // Served only by builds with notification access (their features' channels).
+  ...notificationTools,
+  ...mediaTools,
 ]

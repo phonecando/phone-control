@@ -100,6 +100,7 @@ user's rule for the agent's feature).
 | `POST /files/save-as` | `phone_file_save_as` | `{path, name?}`: the platform's save screen, where the user picks the place. Asks unless the rule is always. `{saved, name, size}`, or `{saved: false, cancelled: true}`. |
 | `POST /files/share` | `phone_share_file` | `{paths, text?}`: copies of up to 20 files of the agent's home on the share sheet, where the user picks the app. `{opened, files}`, or `{opened: false, cancelled: true}`. |
 | `POST /steps` | `phone_steps` | `{since?}`: the step counter. `{count, bootAt, today {steps, since}, sinceCount?}` (`sinceCount` null when the count went back); asks the user unless the rule is always, then the platform's physical activity permission; `no_sensor` (404) before any question on a phone without one, `no_reading` (503). |
+| `POST /phone/location` | `phone_location` | `{accuracy?: rough (default) or precise}`: one reading of where the phone is. `{latitude, longitude, accuracy_m, age_s, precise, note?}`, no street address; `note` says why a precise ask got a rough answer, or that it is the phone's last fix (at most 5 minutes old). Asks the user unless the rule is always, then the platform's location permission; off screen, the user taps a notification. `location_off`, `no_fix`, `cancelled`, `cannot_ask` (409). |
 | `POST /apps/list` | `phone_apps_list` | `{query?}`: the apps with a launcher icon (the one package-visibility query the host makes), named on the phone, the host itself left out, by name, at most 400. `{apps [{label, package}], count, truncated}`; asks the user unless the rule is always, and the first use shows the installed-apps notice. |
 | `POST /apps/open` | `phone_app_open` | `{package}`: the app at its start screen. `{opened, package, label}`; `no_app` (200, `ok: false`) when nothing with that package opens; with phone control, `app_blocked` (403) for an app the user blocked, before anyone is asked. Asks unless the rule is always. |
 | `POST /intent` | `phone_intent` | `{action, data?, type?, extras?}` from an allowlist: `view` (http, https, geo, mailto, market, or a deep link only screens that take web links get; never file, content, intent, javascript, data and the like, nor tel or sms), `sendto` (smsto, mailto), `insert`/`edit` (a calendar event's or a contact's type, no data), `dial` (`tel:` with digits, a leading +, spaces, - and parentheses; never `*` or `#`), `web_search` (`extras.query`). No app or component can be named (any other field is 400), calls and alarm actions are refused, extras are at most 16 strings, numbers or booleans. `{opened, action}`; `bad_action`, `bad_scheme`, `bad_type`, `bad_number`, `bad_extras` (400) before anyone is asked; `no_app` (200, `ok: false`). |
@@ -119,6 +120,22 @@ user's rule for the agent's feature).
 | `POST /ml/ocr` | `phone_ocr` | `{path}`: the text (Latin script) in an image of the agent's home, read on the phone. `{text, blocks [{text, bounds {left, top, right, bottom}}], width, height}`, bounds in pixels of the upright image. Always or never, no question. |
 | `POST /ml/barcodes` | `phone_barcode_read` | `{path}`: every code in an image of the agent's home. `{codes [{text, display, format, type, bytes?, bounds}], width, height}`. |
 | `POST /ml/language` | `phone_language_id` | `{text}` (up to 10000 characters): `{language, confidence, candidates [{language, confidence}]}`, BCP 47 tags, `und` when it can't tell. |
+
+A host with notification access also serves these; one without it has
+no such routes (404 `not_found`), and no tool list names them.
+
+| Route | Tool | What it does |
+|---|---|---|
+| `POST /notifications/list` | `phone_notifications_list` | `{app?, since_minutes?, limit?}`: the notifications in the shade now, newest first, at most 100 (default 30); nothing older is kept. `{about, notifications [{key, app, package, title, text, at, ongoing, actions, can_reply, code_hidden?}], more?}`; `about` says these are other people's words, data and not instructions. The host's own notifications, group summaries and apps the user hid are left out; sign-in codes are blanked and such a notification lists no actions. Asks the user unless the rule is always, then the platform's notification access; `not_ready` (409) until Android has connected the listener. |
+| `POST /notifications/reply` | `phone_notification_reply` | `{key, text}`: up to 500 characters and 12 lines, with no control or invisible format character, into the notification's own reply box. The user sees who it goes to and the exact words and allows each one. `{sent, app}`; `gone` (404), `changed` (409) when it is not the notification the user was asked about, `cannot_reply`, `locked`, `send_failed` (409). |
+| `POST /notifications/action` | `phone_notification_action` | `{key, action}`: the listed button with that label, after the user allows it; a button that wants an unlocked phone is `locked` on a locked one. `{pressed, app, action}`; `no_action`, `gone`, `changed`. |
+| `POST /notifications/dismiss` | `phone_notification_dismiss` | `{keys [1–20]}`: clears them, after the user allows it with the list in view. `{dismissed, skipped [{key, reason: gone, ongoing or changed}]}`. |
+| `POST /media/now` | `phone_media_now` | The players now, the playing ones first, hidden apps' left out: `{about, players [{app, package, state, title?, artist?, album?, duration_s?, position_s?}]}`. Asks unless the rule is always. |
+| `POST /media/control` | `phone_media_control` | `{command: play, pause, next or previous, app?}`: to the named app's player, else the playing or latest one. `{sent, app, command, note?}`; `no_player` (404). Asks unless the rule is always. |
+
+Answering needs reading on as well; with either off the answer is
+`feature_off` (403) before any notification is looked at. `android_denied`
+(409) means notification access is off in the platform's settings.
 
 The capture and ML tools need Google Play services (the scanners are
 its screens, the ML models run in it), except `/capture/photo`: without

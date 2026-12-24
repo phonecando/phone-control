@@ -66,6 +66,22 @@ describe('validateFeature', () => {
     assert.deepEqual(broken(noAsk), ['clipboard: a fingerprint level on full needs ask to fall back to']);
   });
 
+  it('adds permissions per build only on builds it ships on, naming none twice', () => {
+    assert.deepEqual(broken({ channelPermissions: { full: ['a.B'] } }), []);
+    assert.deepEqual(broken({ permissions: ['a.B'], channelPermissions: { full: ['a.B'] } }), [
+      'clipboard: channel permissions on full are not a list of further names',
+    ]);
+    assert.deepEqual(broken({ channels: ['full'], consent: { ...sound.consent, default: { full: 'ask' } }, channelPermissions: { play: ['a.B'] } }), [
+      'clipboard: permissions for play, which it does not ship on',
+    ]);
+  });
+
+  it('keeps precise location out of play', () => {
+    const location = publicFeatures.find((f) => f.id === 'location');
+    assert.deepEqual(location.channelPermissions.play, undefined);
+    assert.ok(!location.permissions.some((p) => p.endsWith('FINE_LOCATION')));
+  });
+
   it('keeps a feature Play has not cleared off play', () => {
     assert.deepEqual(broken({ play: { ...sound.play, verdict: 'later' } }), ['clipboard: ships on play with the verdict later']);
   });

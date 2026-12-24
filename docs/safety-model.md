@@ -217,6 +217,13 @@ the default. A rule the spec does not offer never gets more than the
 default, and `RuleCheck` turns it away before it is kept. Ask and Never
 are unsigned: a forged one only blocks more.
 
+What a feature offers is in its spec (`tools/features/`). Location and
+reading notifications want the fingerprint for Always. Replying to a
+notification, pressing its buttons and dismissing it offer Ask and Never
+only: anyone who can message the phone writes what an agent reads, so the
+user sees each one before it happens. The routes of these features are the
+host's.
+
 ## What is not here
 
 The app's server, its UI and the biometric prompt itself are the app's.
