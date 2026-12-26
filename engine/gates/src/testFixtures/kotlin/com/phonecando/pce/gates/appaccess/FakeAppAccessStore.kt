@@ -3,12 +3,13 @@ package com.phonecando.pce.gates.appaccess
 // The Keystore store's contract in memory: Always and Allow all save only
 // while `authed` (the user has just authenticated); the rest always does.
 // Allow all's record is the No list it was signed over (`allowAllOver`),
-// null while off.
+// null while off. `secure` is the phone's screen lock.
 class FakeAppAccessStore(
   val always: MutableSet<String> = mutableSetOf(),
   var allowAllOver: Set<String>? = null,
   var blocked: Set<String> = emptySet(),
   var authed: Boolean = true,
+  var secure: Boolean = true,
 ) : AppAccessStore {
   val allowAll: Boolean get() = allowAllOver != null
 
@@ -41,6 +42,8 @@ class FakeAppAccessStore(
   override fun saveBlocked(packages: Set<String>) {
     blocked = packages.toSet()
   }
+
+  override fun screenLock(): Boolean = secure
 }
 
 const val OWN = "com.phonecando.app"

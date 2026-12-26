@@ -1,5 +1,6 @@
 package com.phonecando.pce.keystore
 
+import android.app.KeyguardManager
 import android.content.Context
 import com.phonecando.pce.gates.appaccess.AppAccessStore
 
@@ -17,6 +18,7 @@ import com.phonecando.pce.gates.appaccess.AppAccessStore
 class KeystoreAppAccessStore(context: Context) : AppAccessStore {
   private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   private val signer = AuthBoundSigner(TAG)
+  private val keyguard = context.getSystemService(KeyguardManager::class.java)
 
   override fun loadAlways(): Set<String> =
     prefs.all.keys
@@ -53,6 +55,8 @@ class KeystoreAppAccessStore(context: Context) : AppAccessStore {
   override fun saveBlocked(packages: Set<String>) {
     prefs.edit().putStringSet(KEY_BLOCKED, HashSet(packages)).commit()
   }
+
+  override fun screenLock(): Boolean = keyguard?.isDeviceSecure == true
 
   private fun alwaysAlias(pkg: String) = ALWAYS_ALIAS + pkg
 

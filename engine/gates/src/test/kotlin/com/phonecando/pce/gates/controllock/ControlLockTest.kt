@@ -117,4 +117,24 @@ class ControlLockTest {
     assertEquals(LockMode.LAUNCH, lock.mode)
     assertFalse(lock.enabled)
   }
+
+  @Test fun removingTheScreenLockEndsTheUnlockForGood() {
+    val lock = lock()
+    lock.unlock()
+    store.secure = false
+    assertFalse(lock.unlockedFor("a1"))
+    assertFalse(store.savedUnlock)
+    store.secure = true
+    assertFalse(lock.enabled)
+  }
+
+  @Test fun removingTheScreenLockEndsEveryAskUnlock() {
+    val lock = lock()
+    lock.setMode(LockMode.ASK)
+    lock.grantAsk("a1")
+    store.secure = false
+    assertEquals(0, lock.asking)
+    store.secure = true
+    assertFalse(lock.unlockedFor("a1"))
+  }
 }

@@ -15,4 +15,7 @@ interface LockStore {
   fun saveUnlock(): Boolean
 
   fun dropUnlock()
+
+  /** Whether the phone has a screen lock; no unlock holds without one. */
+  fun screenLock(): Boolean
 }

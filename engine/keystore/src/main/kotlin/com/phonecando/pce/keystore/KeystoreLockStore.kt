@@ -1,5 +1,6 @@
 package com.phonecando.pce.keystore
 
+import android.app.KeyguardManager
 import android.content.Context
 import com.phonecando.pce.gates.controllock.LockMode
 import com.phonecando.pce.gates.controllock.LockStore
@@ -8,19 +9,21 @@ import com.phonecando.pce.gates.controllock.LockStore
 // each signed with its own Keystore key that signs only right after the
 // user's biometric or PIN (AuthBoundSigner), the signature in prefs; a
 // plain saved "unlocked" or mode would let an agent unlock itself.
-// Dropping the unlock deletes its key. A record whose key is missing was
-// never ours (a fresh install, or prefs restored from a backup without the
-// Keystore): the mode reads as DEFAULT, the unlock as absent. A sign that
-// fails after its new key replaced the old one leaves a key whose record
-// does not check out: the mode reads as STRICTEST, the unlock as absent.
-// Never deleting the key on a failed sign keeps a failure from reading as
-// a fresh install's DEFAULT.
+// Dropping the unlock deletes its key. With no key and no saved mode this
+// is a fresh install: the mode reads as DEFAULT, the unlock as absent. A
+// saved mode whose key is gone (Android deletes it with the screen lock, and
+// a backup restores prefs without it) reads as STRICTEST, never as a looser
+// DEFAULT. A sign that fails after its new key replaced the old one leaves a
+// key whose record does not check out: STRICTEST too.
 class KeystoreLockStore(context: Context) : LockStore {
   private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   private val signer = AuthBoundSigner(TAG)
+  private val keyguard = context.getSystemService(KeyguardManager::class.java)
 
   override fun loadMode(): LockMode {
-    if (!signer.hasKey(MODE_ALIAS)) return LockMode.DEFAULT
+    if (!signer.hasKey(MODE_ALIAS)) {
+      return if (prefs.contains(KEY_MODE)) LockMode.STRICTEST else LockMode.DEFAULT
+    }
     val wire = prefs.getString(KEY_MODE, null)
     val mode = LockMode.fromWire(wire) ?: return LockMode.STRICTEST
     return if (signer.verify(MODE_ALIAS, MODE_MESSAGE + mode.wire, prefs.getString(KEY_MODE_SIG, null))) {
@@ -47,6 +50,8 @@ class KeystoreLockStore(context: Context) : LockStore {
     prefs.edit().remove(KEY_UNLOCK_SIG).commit()
     signer.deleteKey(UNLOCK_ALIAS)
   }
+
+  override fun screenLock(): Boolean = keyguard?.isDeviceSecure == true
 
   private companion object {
     const val TAG = "PhoneCanDoLock"

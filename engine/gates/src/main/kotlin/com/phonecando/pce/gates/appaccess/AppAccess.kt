@@ -31,11 +31,19 @@ class AppAccess(
   private var blocked: Set<String> = store.loadBlocked()
 
   @Volatile
-  var allowAll: Boolean = store.loadAllowAll(blocked)
-    private set
+  private var everyApp: Boolean = store.loadAllowAll(blocked)
 
-  fun verdict(pkg: String?, agentId: String): AppVerdict =
-    AppAccessRules.verdict(pkg, exempt, blocked, allowAll, always, justNow.of(agentId))
+  /** Whether Allow all apps is on. */
+  val allowAll: Boolean
+    get() {
+      endWithoutScreenLock()
+      return everyApp
+    }
+
+  fun verdict(pkg: String?, agentId: String): AppVerdict {
+    endWithoutScreenLock()
+    return AppAccessRules.verdict(pkg, exempt, blocked, everyApp, always, justNow.of(agentId))
+  }
 
   /** The check inside one screen call of [agentId] (AppGate), on the answers as they stand then. */
   fun gate(agentId: String) = AppGate(agentId, { verdict(it, agentId) == AppVerdict.ALLOWED }, home, labels)
@@ -75,9 +83,8 @@ class AppAccess(
     if (pkg !in blocked) {
       val next = blocked + pkg
       saveBlocked(next)
-      if (allowAll && !store.saveAllowAll(next)) {
-        store.dropAllowAll()
-        allowAll = false
+      if (everyApp && !store.saveAllowAll(next)) {
+        dropAllowAll()
       }
     }
     dropAlways(pkg)
@@ -100,16 +107,16 @@ class AppAccess(
   @Synchronized
   fun setAllowAll(on: Boolean): Boolean {
     if (on) {
-      allowAll = store.saveAllowAll(blocked) || store.loadAllowAll(blocked)
+      everyApp = store.saveAllowAll(blocked) || store.loadAllowAll(blocked)
     } else {
-      store.dropAllowAll()
-      allowAll = false
+      dropAllowAll()
     }
-    return allowAll
+    return everyApp
   }
 
   /** Every app with an answer, "blocked" over "always", by label. */
   fun entries(): List<Entry> {
+    endWithoutScreenLock()
     val no = blocked
     val yes = always - no
     return (yes.map { Entry(it, labels(it), ALWAYS) } + no.map { Entry(it, labels(it), BLOCKED) })
@@ -125,9 +132,24 @@ class AppAccess(
   // signed over the shorter list, so a crash between the two reads as off.
   private fun unblock(pkg: String): Boolean {
     val next = blocked - pkg
-    if (allowAll && !store.saveAllowAll(next)) return false
+    if (everyApp && !store.saveAllowAll(next)) return false
     saveBlocked(next)
     return true
+  }
+
+  private fun dropAllowAll() {
+    store.dropAllowAll()
+    everyApp = false
+  }
+
+  // Android deletes the signing keys with the screen lock, so an Always or
+  // Allow all still held in memory goes too; setting a new lock brings none
+  // back. "No" needs no key and stays.
+  @Synchronized
+  private fun endWithoutScreenLock() {
+    if ((always.isEmpty() && !everyApp) || store.screenLock()) return
+    always.forEach(::dropAlways)
+    if (everyApp) dropAllowAll()
   }
 
   private fun saveBlocked(next: Set<String>) {

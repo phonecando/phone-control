@@ -63,7 +63,12 @@ only within 15 seconds of your fingerprint or screen-lock PIN
 (`keystore/KeystoreLockStore`, `AuthBoundSigner`). Agents run as the app's
 Linux user and can write its files, so an unsigned "unlocked" would let one
 unlock itself. A record that does not check out reads as locked, and a mode
-that does not check out reads as the strictest (ask).
+that does not check out, or was saved and lost its key, reads as the
+strictest (ask).
+
+Android deletes those keys when the screen lock is removed, so every unlock,
+Always and Allow all ends then, the ones held in memory too
+(`LockStore.screenLock`, `AppAccessStore.screenLock`).
 
 ## 4. The accessibility service — `bridge/AutomationHost`, `gates/a11y`
 

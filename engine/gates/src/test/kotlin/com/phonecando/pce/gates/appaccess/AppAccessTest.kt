@@ -204,4 +204,19 @@ class AppAccessTest {
       access.entries(),
     )
   }
+
+  @Test fun removingTheScreenLockEndsAlwaysAndAllowAllButKeepsNo() {
+    val notes = "com.notes"
+    val access = appAccess(store)
+    access.setAlways(bank)
+    access.block(notes)
+    access.setAllowAll(true)
+    store.secure = false
+    assertEquals(AppVerdict.ASK, access.verdict(bank, "a1"))
+    assertEquals(AppVerdict.BLOCKED, access.verdict(notes, "a1"))
+    assertFalse(access.allowAll)
+    assertEquals(emptySet<String>(), store.always)
+    store.secure = true
+    assertEquals(AppVerdict.ASK, access.verdict(bank, "a1"))
+  }
 }

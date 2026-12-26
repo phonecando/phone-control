@@ -6,24 +6,36 @@ package com.phonecando.pce.gates.controllock
 // across restarts through the store. Ask mode has no switch: each agent
 // gets its own unlock when the user says yes to its ask (AskGrants). Only
 // the app's UI unlocks or changes the mode, each right after the user's
-// biometric or PIN; no agent call reaches those. Pure: the store and the
-// grants are injected.
+// biometric or PIN; no agent call reaches those. No unlock outlives the
+// screen lock it was given behind. Pure: the store and the grants are
+// injected.
 class ControlLock(private val store: LockStore, private val grants: AskGrants) {
   @Volatile
   var mode: LockMode = store.loadMode()
     private set
 
-  /** Install and launch modes: unlocked for every agent. Never on in ask mode. */
   @Volatile
-  var enabled: Boolean = mode == LockMode.INSTALL && store.hasSavedUnlock()
-    private set
+  private var unlocked: Boolean = mode == LockMode.INSTALL && store.hasSavedUnlock()
+
+  /** Install and launch modes: unlocked for every agent. Never on in ask mode. */
+  val enabled: Boolean
+    get() {
+      endWithoutScreenLock()
+      return unlocked
+    }
 
   /** Ask mode: how many agents hold an unlock. */
-  val asking: Int get() = grants.count()
+  val asking: Int
+    get() {
+      endWithoutScreenLock()
+      return grants.count()
+    }
 
   /** `use`: a phone-control call goes through, which restarts an ask unlock's idle time. */
-  fun unlockedFor(agentId: String, use: Boolean = false): Boolean =
-    if (mode == LockMode.ASK) grants.allows(agentId, use) else enabled
+  fun unlockedFor(agentId: String, use: Boolean = false): Boolean {
+    endWithoutScreenLock()
+    return if (mode == LockMode.ASK) grants.allows(agentId, use) else unlocked
+  }
 
   // The user's unlock, right after the biometric. Install mode also saves
   // it; when the save fails it still holds until the process ends. False
@@ -31,7 +43,7 @@ class ControlLock(private val store: LockStore, private val grants: AskGrants) {
   @Synchronized
   fun unlock(): Boolean {
     if (mode == LockMode.ASK) return false
-    enabled = true
+    unlocked = true
     if (mode == LockMode.INSTALL) store.saveUnlock()
     return true
   }
@@ -39,7 +51,7 @@ class ControlLock(private val store: LockStore, private val grants: AskGrants) {
   /** Locks every agent out, ask unlocks included, and forgets a saved unlock. */
   @Synchronized
   fun lock() {
-    enabled = false
+    unlocked = false
     grants.clear()
     store.dropUnlock()
   }
@@ -57,10 +69,10 @@ class ControlLock(private val store: LockStore, private val grants: AskGrants) {
     }
     mode = next
     when (next) {
-      LockMode.INSTALL -> if (enabled) store.saveUnlock()
+      LockMode.INSTALL -> if (unlocked) store.saveUnlock()
       LockMode.LAUNCH -> store.dropUnlock()
       LockMode.ASK -> {
-        enabled = false
+        unlocked = false
         store.dropUnlock()
       }
     }
@@ -81,6 +93,14 @@ class ControlLock(private val store: LockStore, private val grants: AskGrants) {
   /** The user closed PhoneCanDo (swiped it from recent apps): launch mode locks. */
   @Synchronized
   fun appClosed() {
-    if (mode == LockMode.LAUNCH) enabled = false
+    if (mode == LockMode.LAUNCH) unlocked = false
+  }
+
+  // Android deletes the signing keys with the screen lock, so an unlock
+  // still held in memory ends too; setting a new lock brings none back.
+  // Asked of the phone only while something is unlocked.
+  @Synchronized
+  private fun endWithoutScreenLock() {
+    if ((unlocked || grants.count() > 0) && !store.screenLock()) lock()
   }
 }

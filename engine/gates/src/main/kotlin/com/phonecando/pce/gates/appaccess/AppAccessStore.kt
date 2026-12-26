@@ -25,4 +25,7 @@ interface AppAccessStore {
   fun loadBlocked(): Set<String>
 
   fun saveBlocked(packages: Set<String>)
+
+  /** Whether the phone has a screen lock; no Always or Allow all holds without one. */
+  fun screenLock(): Boolean
 }
