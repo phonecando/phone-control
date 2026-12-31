@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks"
+
 // The engine runs as a separate process from the app, so the agent reaches
 // Android through the loopback bridge in the app process. URL + token come
 // from the engine env (never hardcoded, never on disk); the token is this
@@ -23,6 +25,15 @@ type Envelope = {
 // the 300 s an MCP client or Node's fetch gives one call.
 export const USER_WAIT_MS = 290_000
 
+// Which chat a call comes from, for an engine whose one process serves
+// several chats: its adapter runs a tool inside withChat, and every call
+// made there says so in x-chat-id (the bridge reads it for what the user
+// allowed in that chat).
+const chat = new AsyncLocalStorage<string>()
+
+/** Runs [run] with its calls naming the chat [id]; no id: they name none. */
+export const withChat = <T>(id: string | undefined, run: () => T): T => (id ? chat.run(id, run) : run())
+
 // One bridge call; the result is always text for the model: the data as
 // JSON, or a readable error. 15 s client timeout by default.
 export async function call(
@@ -38,10 +49,15 @@ export async function call(
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   const relay = () => ctrl.abort()
   signal?.addEventListener("abort", relay)
+  const chatId = chat.getStore()
   try {
     const res = await fetch(BASE + path, {
       method: body === undefined ? "GET" : "POST",
-      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${TOKEN}`,
+        "content-type": "application/json",
+        ...(chatId ? { "x-chat-id": chatId } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: ctrl.signal,
     })

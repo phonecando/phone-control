@@ -12,6 +12,12 @@ agent's engine got at launch. A missing or unknown token is
 `401 unauthorized` and nothing else runs. The token names the agent; there
 is no other identity.
 
+An engine whose one process serves several chats also sends `x-chat-id`,
+the chat the call comes from (`tools/client.ts`, `withChat`; 1 to 80 of
+letters, digits, `_` and `-`, else it is ignored). The host reads it for
+what the user allowed in that chat. No phone gate reads it, and it widens
+nothing on a phone route.
+
 ## Envelope
 
 ```json
